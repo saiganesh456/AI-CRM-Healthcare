@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI CRM</title>
+
+<style>
+body {
+    margin:0;
+    font-family:'Segoe UI';
+}
+
+/* SCREEN */
+.screen {
+    display:none;
+    height:100vh;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+}
+
+/* ACTIVE */
+.active {
+    display:flex;
+    animation:fade 0.5s ease;
+}
+
+/* BACKGROUND (FIXED PERFECT) */
+#home, #menu, #form, #historyScreen, #success {
+    background:
+    linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+    url('https://images.pexels.com/photos/40568/medical-appointment-doctor-healthcare-40568.jpeg');
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+/* CARD */
+.overlay {
+    background:rgba(0,0,0,0.6);
+    padding:25px;
+    border-radius:12px;
+    text-align:center;
+}
+
+/* INPUT */
+input, textarea {
+    width:250px;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:6px;
+}
+
+/* BUTTON */
+button {
+    padding:10px;
+    margin-top:10px;
+    cursor:pointer;
+    border:none;
+    border-radius:6px;
+    background:#6366f1;
+    color:white;
+    transition:0.3s;
+}
+
+button:hover {
+    transform:scale(1.05);
+}
+
+/* HISTORY */
+.item {
+    background:rgba(0,0,0,0.6);
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+}
+
+/* ANIMATION */
+@keyframes fade {
+    from {opacity:0;}
+    to {opacity:1;}
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+    <div class="overlay">
+        <h1>AI CRM Healthcare</h1>
+        <button onclick="go('menu')">Start</button>
+    </div>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+    <div class="overlay">
+        <h2>Select Option</h2>
+        <button onclick="go('form')">New Interaction</button>
+        <button onclick="goHistory()">Previous Interactions</button>
+    </div>
+</div>
+
+<!-- FORM -->
+<div id="form" class="screen">
+    <div class="overlay">
+        <h2>New Interaction</h2>
+        <input id="doctor" placeholder="Doctor Name">
+        <textarea id="notes" placeholder="Notes"></textarea>
+        <button onclick="save()">Save</button>
+    </div>
+</div>
+
+<!-- HISTORY -->
+<div id="historyScreen" class="screen">
+    <div class="overlay">
+        <h2>Previous Interactions</h2>
+        <div id="historyList"></div>
+        <button onclick="go('menu')">Back</button>
+    </div>
+</div>
+
+<!-- SUCCESS -->
+<div id="success" class="screen">
+    <div class="overlay">
+        <h2>Saved Successfully</h2>
+        <div id="ai"></div>
+        <button onclick="go('menu')">Back</button>
+    </div>
+</div>
+
+<script>
+
+// NAVIGATION
+function go(id){
+    document.querySelectorAll('.screen').forEach(s=>{
+        s.classList.remove('active');
+    });
+    document.getElementById(id).classList.add('active');
+}
+
+function goHistory(){
+    go('historyScreen');
+    loadHistory();
+}
+
+// SAVE
+async function save(){
+
+    const doctor = document.getElementById("doctor").value.trim();
+    const notes = document.getElementById("notes").value.trim();
+
+    if(!doctor || !notes){
+        alert("Enter details");
+        return;
+    }
+
+    const res = await fetch("/log", {
+        method:"POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({doctor, notes})
+    });
+
+    const data = await res.json();
+
+    go('success');
+
+    document.getElementById("ai").innerHTML =
+        "<b>Summary:</b> " + data.summary + "<br>" +
+        "<b>Keywords:</b> " + data.keywords.join(", ") + "<br>" +
+        "<b>Sentiment:</b> " + data.sentiment + "<br>" +
+        "<b>Suggestion:</b> " + data.suggestion;
+}
+
+// HISTORY
+async function loadHistory(){
+    const res = await fetch("/history");
+    const data = await res.json();
+
+    let html = data.length === 0
+        ? "No previous interactions"
+        : data.map(i => `<div class="item"><b>${i.doctor}</b><br>${i.notes}</div>`).join("");
+
+    document.getElementById("historyList").innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>
